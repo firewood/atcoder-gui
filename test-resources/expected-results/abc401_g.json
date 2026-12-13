@@ -1,0 +1,68 @@
+{
+  "contestId": "abc401",
+  "problemId": "g",
+  "taskId": "abc401_g",
+  "url": "https://atcoder.jp/contests/abc401/tasks/abc401_g",
+  "multipleCases": false,
+  "queryType": false,
+  "returnType": "float",
+  "multipleColumns": false,
+  "multipleRows": false,
+  "variableArray": false,
+  "variables": [
+    {
+      "name": "N",
+      "type": "int",
+      "dims": 0,
+      "indices": []
+    },
+    {
+      "name": "sx",
+      "type": "int",
+      "dims": 1,
+      "indices": [
+        {
+          "type": "item",
+          "name": "N",
+          "indices": []
+        }
+      ]
+    },
+    {
+      "name": "sy",
+      "type": "int",
+      "dims": 1,
+      "indices": [
+        {
+          "type": "item",
+          "name": "N",
+          "indices": []
+        }
+      ]
+    },
+    {
+      "name": "gx",
+      "type": "int",
+      "dims": 1,
+      "indices": [
+        {
+          "type": "item",
+          "name": "N",
+          "indices": []
+        }
+      ]
+    },
+    {
+      "name": "gy",
+      "type": "int",
+      "dims": 1,
+      "indices": [
+        {
+          "type": "item",
+          "name": "N",
+          "indices": []
+        }
+      ]
+    }
+  ]
+}

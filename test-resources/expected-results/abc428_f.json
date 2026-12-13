@@ -1,0 +1,50 @@
+{
+  "contestId": "abc428",
+  "problemId": "f",
+  "taskId": "abc428_f",
+  "url": "https://atcoder.jp/contests/abc428/tasks/abc428_f",
+  "multipleCases": false,
+  "queryType": true,
+  "returnType": "int",
+  "multipleColumns": false,
+  "multipleRows": true,
+  "variableArray": false,
+  "variables": [
+    {
+      "name": "N",
+      "type": "int",
+      "dims": 0,
+      "indices": []
+    },
+    {
+      "name": "W",
+      "type": "int",
+      "dims": 1,
+      "indices": [
+        {
+          "type": "item",
+          "name": "N",
+          "indices": []
+        }
+      ]
+    },
+    {
+      "name": "Q",
+      "type": "int",
+      "dims": 0,
+      "indices": []
+    },
+    {
+      "name": "query",
+      "type": "query",
+      "dims": 1,
+      "indices": [
+        {
+          "type": "item",
+          "name": "Q",
+          "indices": []
+        }
+      ]
+    }
+  ]
+}
