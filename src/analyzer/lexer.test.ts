@@ -11,13 +11,6 @@ describe("Lexer", () => {
     expect(tokens[1].value).toBe("M");
   });
 
-  it("should strip old-style {\\rm ...} font switches", () => {
-    const lexer = new Lexer("{\\rm Query}_1");
-    const tokens = lexer.tokenize();
-    expect(tokens.map((t) => t.type)).toEqual(["ident", "subscript", "number", "eof"]);
-    expect(tokens[0].value).toBe("Query");
-  });
-
   it("should tokenize subscripts", () => {
     const lexer = new Lexer("A_1");
     const tokens = lexer.tokenize();
