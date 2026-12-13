@@ -122,7 +122,7 @@ export class BrowserManager {
   async close(): Promise<void> {
     if (this.page) {
       this.setOnPageClose(null);
-      await this.saveSession({ clearOrigins: true });
+      await this.saveSession();
       await this.page.close();
       this.page = null;
     }
@@ -155,9 +155,9 @@ export class BrowserManager {
   /**
    * Manually save the current session state
    */
-  async saveSession(options: { clearOrigins?: boolean } = {}): Promise<void> {
+  async saveSession(): Promise<void> {
     if (this.context) {
-      await this.sessionManager.saveStorageState(this.context, options);
+      await this.sessionManager.saveStorageState(this.context);
     } else {
       console.log("No browser context available to save");
     }
