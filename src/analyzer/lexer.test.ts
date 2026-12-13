@@ -15,24 +15,14 @@ describe("Lexer", () => {
     const lexer = new Lexer("A_1");
     const tokens = lexer.tokenize();
     // A, _, 1
-    expect(tokens.map((t) => t.type)).toEqual([
-      "ident",
-      "subscript",
-      "number",
-      "eof",
-    ]);
+    expect(tokens.map((t) => t.type)).toEqual(["ident", "subscript", "number", "eof"]);
   });
 
   it("should tokenize unicode subscripts", () => {
     const lexer = new Lexer("A₁");
     const tokens = lexer.tokenize();
     // A, _, 1 (normalized)
-    expect(tokens.map((t) => t.type)).toEqual([
-      "ident",
-      "subscript",
-      "number",
-      "eof",
-    ]);
+    expect(tokens.map((t) => t.type)).toEqual(["ident", "subscript", "number", "eof"]);
   });
 
   it("should tokenize dots", () => {
@@ -44,13 +34,7 @@ describe("Lexer", () => {
   it("should tokenize parens/braces", () => {
     const lexer = new Lexer("{ ( ) }");
     const tokens = lexer.tokenize().filter((t) => t.type !== "space");
-    expect(tokens.map((t) => t.type)).toEqual([
-      "lparen",
-      "lparen",
-      "rparen",
-      "rparen",
-      "eof",
-    ]);
+    expect(tokens.map((t) => t.type)).toEqual(["lparen", "lparen", "rparen", "rparen", "eof"]);
   });
 
   it("should handle hspace during normalization", () => {

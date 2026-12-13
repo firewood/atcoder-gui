@@ -80,11 +80,14 @@ export class Lexer {
       currentInput = currentInput.replace(mathRmRegex, "$1");
     }
 
+    // Replace old-style font switches like {\rm Query} with Query
+    currentInput = currentInput.replace(/\{\\rm\s+([^{}]+?)\s*\}/g, "$1");
+
     // Replace LaTeX spacing commands like "\ ", "\,", "\;" with a single space
-    currentInput = currentInput.replace(/\\[,;: ]/g, ' ');
+    currentInput = currentInput.replace(/\\[,;: ]/g, " ");
 
     // Replace \hspace{...} with a space
-    currentInput = currentInput.replace(/\\hspace\{[^}]*\}/g, ' ');
+    currentInput = currentInput.replace(/\\hspace\{[^}]*\}/g, " ");
 
     let result = "";
     let inSubscript = false;
@@ -146,9 +149,7 @@ export class Lexer {
       if (!matched) {
         // Instead of throwing, skip the character?
         // Or throw. The prompt implies normal inputs.
-        throw new Error(
-          `Unexpected character at line ${this.line}, column ${this.column}: ${rest[0]}`,
-        );
+        throw new Error(`Unexpected character at line ${this.line}, column ${this.column}: ${rest[0]}`);
       }
     }
 
