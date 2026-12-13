@@ -72,10 +72,10 @@ export class Lexer {
   }
 
   private normalizeInput(input: string): string {
-    // Replace \mathrm{...} and \operatorname{...} with ...
+    // Replace \mathrm{...}, \rm{...}, \textrm{...}, \mathit{...} etc. with ...
     // Repeatedly replace to handle nested or multiple occurrences
     let currentInput = input;
-    const mathRmRegex = /\\(?:mathrm|operatorname|text)\{([^{}]+)\}/g;
+    const mathRmRegex = /\\(?:mathrm|operatorname|text|textrm|rm|mathit)\{([^{}]+)\}/g;
     while (mathRmRegex.test(currentInput)) {
       currentInput = currentInput.replace(mathRmRegex, "$1");
     }
