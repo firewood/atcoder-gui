@@ -1,25 +1,10 @@
-import { BrowserContext } from "playwright";
+import type { BrowserContext, Cookie } from "playwright";
 import { FileStore } from "./file-store.js";
 import { logError } from "./utils.js";
 
 export interface SessionData {
-  cookies: Array<{
-    name: string;
-    value: string;
-    domain: string;
-    path: string;
-    expires: number;
-    httpOnly: boolean;
-    secure: boolean;
-    sameSite: "Strict" | "Lax" | "None";
-  }>;
-  origins: Array<{
-    origin: string;
-    localStorage: Array<{
-      name: string;
-      value: string;
-    }>;
-  }>;
+  cookies: Cookie[];
+  origins: [];
 }
 
 const SESSION_DEFAULTS: SessionData = {
@@ -36,21 +21,16 @@ export class SessionManager extends FileStore<SessionData> {
    * Get the stored browser state for restoration
    */
   getStorageState(): SessionData | undefined {
-    if (!this.store.cookies.length && !this.store.origins.length) {
+    if (!this.hasSession()) {
       return undefined;
     }
     return this.store;
   }
 
-  /**
-   * Save the current browser context state.
-   * When `clearOrigins` is true, origins (localStorage) are discarded and only cookies are kept.
-   */
-  async saveStorageState(context: BrowserContext, options: { clearOrigins?: boolean } = {}): Promise<void> {
+  async saveStorageState(context: BrowserContext): Promise<void> {
     try {
-      const storageState = await context.storageState();
-      this.set("cookies", storageState.cookies || []);
-      this.set("origins", options.clearOrigins ? [] : storageState.origins || []);
+      // storageState() can open temporary pages to read localStorage for previously visited origins.
+      this.set("cookies", await context.cookies());
     } catch (error) {
       logError("save browser state", error);
     }
@@ -69,7 +49,7 @@ export class SessionManager extends FileStore<SessionData> {
    * Check if session data exists
    */
   hasSession(): boolean {
-    return !!(this.store.cookies.length || this.store.origins.length);
+    return this.store.cookies.length > 0;
   }
 
   /**
@@ -91,7 +71,9 @@ export class SessionManager extends FileStore<SessionData> {
   }
 
   protected deserialize(text: string): Partial<SessionData> {
-    return JSON.parse(text) as Partial<SessionData>;
+    // Ignore localStorage saved by older versions.
+    const { cookies } = JSON.parse(text) as Partial<SessionData>;
+    return { cookies: cookies ?? [] };
   }
 
   protected persist(): void {

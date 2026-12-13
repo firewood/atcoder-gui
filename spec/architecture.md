@@ -28,7 +28,7 @@
 ### 2. ブラウザ & セッション層 (`src/browser.ts`, `src/session.ts`)
 Playwrightブラウザのライフサイクルを管理します。
 - **BrowserManager**: Chromiumの起動、保存された状態（Storage State）によるコンテキスト作成、ページ遷移を担当。
-- **SessionManager**: `conf` を使用して、CookieやlocalStorageなどのブラウザ状態をディスクに保存する。
+- **SessionManager**: `FileStore` を使用して、ブラウザの Cookie のみを `session.json` に保存する。
 - **CookieExporter**: 外部ツール向けにセッションデータを整形・保存するロジック。
 
 ### 3. 解析層 (`src/analyzer/`)
