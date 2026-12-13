@@ -161,7 +161,7 @@ export function generateParseResult(html: string, taskId: string, url: string): 
   extractor.extract(formatTree); // Use original formatTree
   const variables = extractor.getVariables(types);
 
-  const queryVar = variables.find((v) => v.name === "query");
+  const queryVar = variables.find((v) => v.name.toLowerCase() === "query");
   if (queryType) {
     if (queryVar) {
       queryVar.type = VarType.Query;
