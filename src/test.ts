@@ -1,7 +1,7 @@
 import * as fs from "fs";
-import { execSync } from "child_process";
 import { ConfigManager } from "./config.js";
 import { BuildManager } from "./build.js";
+import { runWithTimeout } from "./run-process.js";
 import { AtCoderToolsMetadata } from "./types.js";
 import { logError, logSuccess } from "./utils.js";
 
@@ -116,36 +116,37 @@ export class TestManager {
         const input = fs.readFileSync(inFile, "utf-8");
         const expectedOutput = fs.readFileSync(outFile, "utf-8").trim();
 
+        let result;
         try {
-          const stdout = execSync(execCommand, {
-            input: input,
-            encoding: "utf-8",
-            stdio: ["pipe", "pipe", "inherit"],
-            timeout: timeoutMs,
-          }).trim();
+          result = await runWithTimeout(execCommand, input, timeoutMs);
+        } catch (error) {
+          console.log(`# ${inFile} ... \x1b[33mRE\x1b[0m`);
+          logError("Failed to run the program:", error);
+          continue;
+        }
 
-          if (this.compareOutputs(stdout, expectedOutput, metadata.judge?.judge_type, metadata.judge?.diff)) {
-            console.log(`# ${inFile} ... \x1b[32mPASSED\x1b[0m`);
-            passedCount++;
-          } else {
-            console.log(`# ${inFile} ... \x1b[31mWA\x1b[0m`);
-            console.log("\x1b[95m[Input]\x1b[0m");
-            console.log(input.trim());
-            console.log("\x1b[95m[Expected]\x1b[0m");
-            console.log(expectedOutput);
-            console.log("\x1b[95m[Received]\x1b[0m");
-            console.log(stdout);
-            console.log("");
-          }
-        } catch (error: any) {
-          if (error.code === "ETIMEDOUT" || error.signal === "SIGTERM") {
-            console.log(`# ${inFile} ... \x1b[33mTLE\x1b[0m`);
-          } else {
-            console.log(`# ${inFile} ... \x1b[33mRE\x1b[0m`);
-            if (error.stderr) {
-              logError("Runtime error output:", error.stderr);
-            }
-          }
+        if (result.timedOut) {
+          console.log(`# ${inFile} ... \x1b[33mTLE\x1b[0m`);
+          continue;
+        }
+        if (result.exitCode !== 0) {
+          console.log(`# ${inFile} ... \x1b[33mRE\x1b[0m`);
+          continue;
+        }
+
+        const stdout = result.stdout.trim();
+        if (this.compareOutputs(stdout, expectedOutput, metadata.judge?.judge_type, metadata.judge?.diff)) {
+          console.log(`# ${inFile} ... \x1b[32mPASSED\x1b[0m`);
+          passedCount++;
+        } else {
+          console.log(`# ${inFile} ... \x1b[31mWA\x1b[0m`);
+          console.log("\x1b[95m[Input]\x1b[0m");
+          console.log(input.trim());
+          console.log("\x1b[95m[Expected]\x1b[0m");
+          console.log(expectedOutput);
+          console.log("\x1b[95m[Received]\x1b[0m");
+          console.log(stdout);
+          console.log("");
         }
       }
 

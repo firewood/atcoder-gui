@@ -3,11 +3,11 @@ import { TestManager } from "../test.js";
 import { ConfigManager } from "../config.js";
 import { BuildManager } from "../build.js";
 import * as fs from "fs";
-import { execSync } from "child_process";
+import { runWithTimeout } from "../run-process.js";
 import * as utils from "../utils.js";
 
 vi.mock("fs");
-vi.mock("child_process");
+vi.mock("../run-process.js");
 vi.mock("../config.js");
 vi.mock("../build.js");
 vi.mock("../utils.js");
@@ -58,21 +58,12 @@ describe("TestManager timeout handling", () => {
     // Mock buildManager.run to return true
     (buildManager.run as any).mockResolvedValue(true);
 
-    // Mock execSync to throw a timeout error
-    const timeoutError = new Error("Command failed: ./main");
-    (timeoutError as any).code = "ETIMEDOUT";
-    (execSync as any).mockImplementation(() => {
-      throw timeoutError;
-    });
+    // Mock runWithTimeout to report a timeout
+    (runWithTimeout as any).mockResolvedValue({ stdout: "", timedOut: true, exitCode: null, signal: "SIGKILL" });
 
     await testManager.run([]);
 
-    expect(execSync).toHaveBeenCalledWith(
-      expect.stringMatching(/\.?\/?main/),
-      expect.objectContaining({
-        timeout: 1000,
-      }),
-    );
+    expect(runWithTimeout).toHaveBeenCalledWith(expect.stringMatching(/\.?\/?main/), "input", 1000);
     // \x1b[33m is yellow (TLE)
     expect(console.log).toHaveBeenCalledWith(expect.stringContaining("# in_1.txt ... \x1b[33mTLE\x1b[0m"));
     expect(utils.logError).toHaveBeenCalledWith("Some cases FAILED (passed 0 of 1)");
@@ -104,8 +95,8 @@ describe("TestManager timeout handling", () => {
     // Mock buildManager.run to return true
     (buildManager.run as any).mockResolvedValue(true);
 
-    // Mock execSync to return incorrect output
-    (execSync as any).mockReturnValue("2");
+    // Mock runWithTimeout to return incorrect output
+    (runWithTimeout as any).mockResolvedValue({ stdout: "2", timedOut: false, exitCode: 0, signal: null });
 
     await testManager.run([]);
 
@@ -145,8 +136,8 @@ describe("TestManager timeout handling", () => {
     // Mock buildManager.run to return true
     (buildManager.run as any).mockResolvedValue(true);
 
-    // Mock execSync to return correct output
-    (execSync as any).mockReturnValue("1");
+    // Mock runWithTimeout to return correct output
+    (runWithTimeout as any).mockResolvedValue({ stdout: "1", timedOut: false, exitCode: 0, signal: null });
 
     await testManager.run([]);
 
@@ -167,7 +158,7 @@ describe("TestManager timeout handling", () => {
 
     // Should not have called fs.readdirSync to look for test cases
     expect(fs.readdirSync).not.toHaveBeenCalled();
-    // Should not have called execSync
-    expect(execSync).not.toHaveBeenCalled();
+    // Should not have run the program
+    expect(runWithTimeout).not.toHaveBeenCalled();
   });
 });
