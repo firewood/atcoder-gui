@@ -1,6 +1,6 @@
-import { Browser, chromium, Page, BrowserContext } from 'playwright';
-import { SessionManager } from './session.js';
-import { AppConfig } from './config.js';
+import { Browser, chromium, Page, BrowserContext } from "playwright";
+import { SessionManager } from "./session.js";
+import { AppConfig } from "./config.js";
 
 export class BrowserManager {
   private browser: Browser | null = null;
@@ -18,7 +18,7 @@ export class BrowserManager {
    */
   async fetchRawHtml(url: string): Promise<string> {
     if (!this.page) {
-      throw new Error('Browser not launched. Call launch() first.');
+      throw new Error("Browser not launched. Call launch() first.");
     }
 
     const html = await this.page.evaluate(async (url) => {
@@ -35,11 +35,11 @@ export class BrowserManager {
   setOnPageClose(callback: (() => void) | null): void {
     if (this.page) {
       if (this.onPageClose) {
-        this.page.off('close', this.onPageClose);
+        this.page.off("close", this.onPageClose);
       }
       this.onPageClose = callback;
       if (callback) {
-        this.page.on('close', callback);
+        this.page.on("close", callback);
       }
     }
   }
@@ -52,13 +52,12 @@ export class BrowserManager {
       await this.close();
     }
 
-    const windowSizeOption = config.windowSize ? `--window-size=${config.windowSize?.width},${config.windowSize?.height}` : '';
+    const windowSizeOption = config.windowSize
+      ? `--window-size=${config.windowSize?.width},${config.windowSize?.height}`
+      : "";
     this.browser = await chromium.launch({
-      headless: process.env.CI === 'true' || process.env.HEADLESS === 'true', // UI mode
-      args: [
-            '--disable-blink-features=AutomationControlled',
-            windowSizeOption,
-        ],
+      headless: process.env.CI === "true" || process.env.HEADLESS === "true", // UI mode
+      args: ["--disable-blink-features=AutomationControlled", windowSizeOption],
     });
 
     // Create context with existing storage state if available
@@ -66,17 +65,15 @@ export class BrowserManager {
     this.context = await this.browser.newContext({
       storageState: storageState,
       colorScheme: config.theme,
-      viewport: null,   // fit to window size
+      viewport: null, // fit to window size
     });
 
     this.page = await this.context.newPage();
 
     // Log session restoration status
     const sessionInfo = this.sessionManager.getSessionInfo();
-    if (sessionInfo.hasSession) {
-      ;
-    } else {
-      console.log('Starting with fresh session');
+    if (!sessionInfo.hasSession) {
+      console.log("Starting with fresh session");
     }
   }
 
@@ -85,7 +82,7 @@ export class BrowserManager {
    */
   async openUrl(url: string): Promise<void> {
     if (!this.page) {
-      throw new Error('Browser not launched. Call launch() first.');
+      throw new Error("Browser not launched. Call launch() first.");
     }
 
     await this.page.goto(url);
@@ -125,7 +122,7 @@ export class BrowserManager {
   async close(): Promise<void> {
     if (this.page) {
       this.setOnPageClose(null);
-      await this.saveSession();
+      await this.saveSession({ clearOrigins: true });
       await this.page.close();
       this.page = null;
     }
@@ -158,11 +155,11 @@ export class BrowserManager {
   /**
    * Manually save the current session state
    */
-  async saveSession(): Promise<void> {
+  async saveSession(options: { clearOrigins?: boolean } = {}): Promise<void> {
     if (this.context) {
-      await this.sessionManager.saveStorageState(this.context);
+      await this.sessionManager.saveStorageState(this.context, options);
     } else {
-      console.log('No browser context available to save');
+      console.log("No browser context available to save");
     }
   }
 

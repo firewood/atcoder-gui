@@ -43,13 +43,14 @@ export class SessionManager extends FileStore<SessionData> {
   }
 
   /**
-   * Save the current browser context state
+   * Save the current browser context state.
+   * When `clearOrigins` is true, origins (localStorage) are discarded and only cookies are kept.
    */
-  async saveStorageState(context: BrowserContext): Promise<void> {
+  async saveStorageState(context: BrowserContext, options: { clearOrigins?: boolean } = {}): Promise<void> {
     try {
       const storageState = await context.storageState();
       this.set("cookies", storageState.cookies || []);
-      this.set("origins", storageState.origins || []);
+      this.set("origins", options.clearOrigins ? [] : storageState.origins || []);
     } catch (error) {
       logError("save browser state", error);
     }
