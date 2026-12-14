@@ -65,6 +65,15 @@ export function runWithTimeout(command: string, input: string, timeoutMs?: numbe
     const onExit = (): void => killTree(child);
     process.once("exit", onExit);
 
+    // Default signal termination skips "exit". Re-send the signal after
+    // cleanup so the parent still observes the original termination signal.
+    const onTerminate = (signal: "SIGTERM" | "SIGHUP"): void => {
+      killTree(child);
+      if (process.listenerCount(signal) === 0) process.kill(process.pid, signal);
+    };
+    process.once("SIGTERM", onTerminate);
+    process.once("SIGHUP", onTerminate);
+
     const timer =
       timeoutMs && timeoutMs > 0
         ? setTimeout(() => {
@@ -77,6 +86,8 @@ export function runWithTimeout(command: string, input: string, timeoutMs?: numbe
     const cleanup = (): void => {
       if (timer) clearTimeout(timer);
       process.removeListener("exit", onExit);
+      process.removeListener("SIGTERM", onTerminate);
+      process.removeListener("SIGHUP", onTerminate);
     };
 
     child.on("error", (err) => {

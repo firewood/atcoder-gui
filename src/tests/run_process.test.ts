@@ -1,3 +1,5 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { describe, it, expect } from "vitest";
 import { runWithTimeout } from "../run-process.js";
 
@@ -26,6 +28,25 @@ describe.skipIf(process.platform === "win32")("runWithTimeout", () => {
     const result = await runWithTimeout("exit 3", "", 5000);
     expect(result.timedOut).toBe(false);
     expect(result.exitCode).toBe(3);
+  });
+
+  it.each(["SIGTERM", "SIGHUP"] as const)("kills the detached program on %s", async (signal) => {
+    const runner = spawn(process.execPath, [
+      "--import",
+      "tsx",
+      "--input-type=module",
+      "-e",
+      `import { runWithTimeout } from "./src/run-process.ts";
+       await runWithTimeout("echo $$ >&2; exec sleep 10", "", 8000);`,
+    ]);
+    const closed = once(runner, "close");
+    const [data] = await once(runner.stderr, "data");
+    const pid = Number(data.toString().trim());
+    runner.kill(signal);
+    expect(await closed).toEqual([null, signal]);
+    expect(pid).toBeGreaterThan(0);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(isAlive(pid)).toBe(false);
   });
 
   it("kills the program and its descendants on timeout", async () => {
