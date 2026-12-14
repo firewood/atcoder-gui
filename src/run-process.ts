@@ -1,5 +1,8 @@
 import { spawn, spawnSync, ChildProcess } from "child_process";
 
+// Match the previous execSync maxBuffer in bytes.
+const MAX_STDOUT_BYTES = 1024 * 1024;
+
 export interface RunResult {
   stdout: string;
   timedOut: boolean;
@@ -44,11 +47,17 @@ export function runWithTimeout(command: string, input: string, timeoutMs?: numbe
       windowsHide: true,
     });
 
-    let stdout = "";
+    const chunks: Buffer[] = [];
+    let bytes = 0;
     let timedOut = false;
-    child.stdout!.setEncoding("utf-8");
-    child.stdout!.on("data", (chunk: string) => {
-      stdout += chunk;
+    child.stdout!.on("data", (chunk: Buffer) => {
+      if (timedOut || bytes > MAX_STDOUT_BYTES) return;
+      bytes += chunk.length;
+      if (bytes > MAX_STDOUT_BYTES) {
+        killTree(child);
+        return;
+      }
+      chunks.push(chunk);
     });
 
     // Being in its own group, the child no longer gets Ctrl+C from the
@@ -59,6 +68,7 @@ export function runWithTimeout(command: string, input: string, timeoutMs?: numbe
     const timer =
       timeoutMs && timeoutMs > 0
         ? setTimeout(() => {
+            if (bytes > MAX_STDOUT_BYTES) return;
             timedOut = true;
             killTree(child);
           }, timeoutMs)
@@ -77,7 +87,11 @@ export function runWithTimeout(command: string, input: string, timeoutMs?: numbe
       cleanup();
       // Kill anything the program left behind in its group.
       if (timedOut) killTree(child);
-      resolve({ stdout, timedOut, exitCode, signal });
+      if (bytes > MAX_STDOUT_BYTES) {
+        reject(new Error("Program output exceeded 1 MiB"));
+        return;
+      }
+      resolve({ stdout: Buffer.concat(chunks).toString("utf8"), timedOut, exitCode, signal });
     });
 
     // The program may exit without reading all of its input.

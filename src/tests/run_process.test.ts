@@ -16,6 +16,12 @@ describe.skipIf(process.platform === "win32")("runWithTimeout", () => {
     expect(result).toEqual({ stdout: "hello\n", timedOut: false, exitCode: 0, signal: null });
   });
 
+  it("accepts exactly 1 MiB and stops excessive output before timeout", async () => {
+    const result = await runWithTimeout("head -c 1048576 /dev/zero", "", 3000);
+    expect(result.stdout.length).toBe(1048576);
+    await expect(runWithTimeout("yes", "", 3000)).rejects.toThrow("exceeded 1 MiB");
+  });
+
   it("reports a non-zero exit code", async () => {
     const result = await runWithTimeout("exit 3", "", 5000);
     expect(result.timedOut).toBe(false);
