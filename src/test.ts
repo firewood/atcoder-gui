@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import * as fs from "fs";
 import { ConfigManager } from "./config.js";
 import { BuildManager } from "./build.js";
@@ -49,7 +50,10 @@ export class TestManager {
   }
 
   async run(args: string[]): Promise<void> {
-    if (!fs.existsSync("metadata.json")) {
+    // Navigation commands can change the process cwd between test cases.
+    const cwd = process.cwd();
+    const metadataPath = join(cwd, "metadata.json");
+    if (!fs.existsSync(metadataPath)) {
       logError("metadata.json not found in the current directory.");
       return;
     }
@@ -61,7 +65,7 @@ export class TestManager {
     }
 
     try {
-      const metadata: AtCoderToolsMetadata = JSON.parse(fs.readFileSync("metadata.json", "utf-8"));
+      const metadata: AtCoderToolsMetadata = JSON.parse(fs.readFileSync(metadataPath, "utf-8"));
       const codeFilename = metadata.code_filename;
       const timeoutMs = metadata.timeout_ms;
 
@@ -92,7 +96,7 @@ export class TestManager {
         return;
       }
 
-      const files = fs.readdirSync(".");
+      const files = fs.readdirSync(cwd);
       const inputFiles = files.filter((f) => /^in_.+\.txt$/.test(f)).sort();
 
       if (inputFiles.length === 0) {
@@ -107,18 +111,18 @@ export class TestManager {
         const testId = inFile.match(/^in_(.+)\.txt$/)?.[1];
         const outFile = `out_${testId}.txt`;
 
-        if (!fs.existsSync(outFile)) {
+        if (!fs.existsSync(join(cwd, outFile))) {
           console.warn(`Warning: Output file ${outFile} not found for ${inFile}. Skipping.`);
           continue;
         }
 
         totalCount++;
-        const input = fs.readFileSync(inFile, "utf-8");
-        const expectedOutput = fs.readFileSync(outFile, "utf-8").trim();
+        const input = fs.readFileSync(join(cwd, inFile), "utf-8");
+        const expectedOutput = fs.readFileSync(join(cwd, outFile), "utf-8").trim();
 
         let result;
         try {
-          result = await runWithTimeout(execCommand, input, timeoutMs);
+          result = await runWithTimeout(execCommand, input, timeoutMs, cwd);
         } catch (error) {
           console.log(`# ${inFile} ... \x1b[33mRE\x1b[0m`);
           logError("Failed to run the program:", error);

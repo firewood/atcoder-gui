@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { TestManager } from "../test.js";
 import { ConfigManager } from "../config.js";
@@ -32,6 +33,26 @@ describe("TestManager timeout handling", () => {
     vi.restoreAllMocks();
   });
 
+  it("keeps reading and running cases in the original directory after navigation", async () => {
+    const cwd = process.cwd();
+    const current = vi.spyOn(process, "cwd").mockReturnValue(cwd);
+    vi.mocked(buildManager.run).mockResolvedValue(true);
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.readdirSync as (path: string) => string[]).mockReturnValue(["in_1.txt", "in_2.txt"]);
+    vi.mocked(fs.readFileSync).mockReturnValueOnce('{"code_filename":"main.cpp"}').mockReturnValue("1");
+    vi.mocked(runWithTimeout).mockImplementation(async () => {
+      current.mockReturnValue(join(cwd, "other"));
+      return { stdout: "1", exitCode: 0, signal: null, timedOut: false };
+    });
+
+    await testManager.run([]);
+
+    expect(fs.existsSync).toHaveBeenCalledWith(join(cwd, "out_2.txt"));
+    expect(fs.readFileSync).toHaveBeenCalledWith(join(cwd, "in_2.txt"), "utf-8");
+    expect(fs.readFileSync).toHaveBeenCalledWith(join(cwd, "out_2.txt"), "utf-8");
+    expect(runWithTimeout).toHaveBeenNthCalledWith(2, expect.any(String), "1", undefined, cwd);
+  });
+
   it("should handle timeout when execution exceeds timeout_ms", async () => {
     // Mock metadata.json
     const metadata = {
@@ -40,16 +61,16 @@ describe("TestManager timeout handling", () => {
     };
 
     (fs.existsSync as any).mockImplementation((path: string) => {
-      if (path === "metadata.json") return true;
-      if (path === "in_1.txt") return true;
-      if (path === "out_1.txt") return true;
+      if (path === join(process.cwd(), "metadata.json")) return true;
+      if (path === join(process.cwd(), "in_1.txt")) return true;
+      if (path === join(process.cwd(), "out_1.txt")) return true;
       return false;
     });
 
     (fs.readFileSync as any).mockImplementation((path: string) => {
-      if (path === "metadata.json") return JSON.stringify(metadata);
-      if (path === "in_1.txt") return "input";
-      if (path === "out_1.txt") return "output";
+      if (path === join(process.cwd(), "metadata.json")) return JSON.stringify(metadata);
+      if (path === join(process.cwd(), "in_1.txt")) return "input";
+      if (path === join(process.cwd(), "out_1.txt")) return "output";
       return "";
     });
 
@@ -63,7 +84,7 @@ describe("TestManager timeout handling", () => {
 
     await testManager.run([]);
 
-    expect(runWithTimeout).toHaveBeenCalledWith(expect.stringMatching(/\.?\/?main/), "input", 1000);
+    expect(runWithTimeout).toHaveBeenCalledWith(expect.stringMatching(/\.?\/?main/), "input", 1000, process.cwd());
     // \x1b[33m is yellow (TLE)
     expect(console.log).toHaveBeenCalledWith(expect.stringContaining("# in_1.txt ... \x1b[33mTLE\x1b[0m"));
     expect(utils.logError).toHaveBeenCalledWith("Some cases FAILED (passed 0 of 1)");
@@ -77,16 +98,16 @@ describe("TestManager timeout handling", () => {
     };
 
     (fs.existsSync as any).mockImplementation((path: string) => {
-      if (path === "metadata.json") return true;
-      if (path === "in_1.txt") return true;
-      if (path === "out_1.txt") return true;
+      if (path === join(process.cwd(), "metadata.json")) return true;
+      if (path === join(process.cwd(), "in_1.txt")) return true;
+      if (path === join(process.cwd(), "out_1.txt")) return true;
       return false;
     });
 
     (fs.readFileSync as any).mockImplementation((path: string) => {
-      if (path === "metadata.json") return JSON.stringify(metadata);
-      if (path === "in_1.txt") return "100\n";
-      if (path === "out_1.txt") return "1\n";
+      if (path === join(process.cwd(), "metadata.json")) return JSON.stringify(metadata);
+      if (path === join(process.cwd(), "in_1.txt")) return "100\n";
+      if (path === join(process.cwd(), "out_1.txt")) return "1\n";
       return "";
     });
 
@@ -118,16 +139,16 @@ describe("TestManager timeout handling", () => {
     };
 
     (fs.existsSync as any).mockImplementation((path: string) => {
-      if (path === "metadata.json") return true;
-      if (path === "in_1.txt") return true;
-      if (path === "out_1.txt") return true;
+      if (path === join(process.cwd(), "metadata.json")) return true;
+      if (path === join(process.cwd(), "in_1.txt")) return true;
+      if (path === join(process.cwd(), "out_1.txt")) return true;
       return false;
     });
 
     (fs.readFileSync as any).mockImplementation((path: string) => {
-      if (path === "metadata.json") return JSON.stringify(metadata);
-      if (path === "in_1.txt") return "100\n";
-      if (path === "out_1.txt") return "1\n";
+      if (path === join(process.cwd(), "metadata.json")) return JSON.stringify(metadata);
+      if (path === join(process.cwd(), "in_1.txt")) return "100\n";
+      if (path === join(process.cwd(), "out_1.txt")) return "1\n";
       return "";
     });
 
@@ -147,7 +168,7 @@ describe("TestManager timeout handling", () => {
 
   it("should not run tests if build fails", async () => {
     (fs.existsSync as any).mockImplementation((path: string) => {
-      if (path === "metadata.json") return true;
+      if (path === join(process.cwd(), "metadata.json")) return true;
       return false;
     });
 

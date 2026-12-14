@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { TestManager } from "../test.js";
 import { ConfigManager } from "../config.js";
@@ -39,9 +40,9 @@ describe("TestManager with runCommand", () => {
 
     (fs.existsSync as any).mockImplementation((_: string) => true);
     (fs.readFileSync as any).mockImplementation((path: string) => {
-      if (path === "metadata.json") return JSON.stringify(metadata);
-      if (path === "in_1.txt") return "input";
-      if (path === "out_1.txt") return "output";
+      if (path === join(process.cwd(), "metadata.json")) return JSON.stringify(metadata);
+      if (path === join(process.cwd(), "in_1.txt")) return "input";
+      if (path === join(process.cwd(), "out_1.txt")) return "output";
       return "";
     });
     (fs.readdirSync as any).mockReturnValue(["solution.py", "metadata.json", "in_1.txt", "out_1.txt"]);
@@ -66,9 +67,9 @@ describe("TestManager with runCommand", () => {
 
     (fs.existsSync as any).mockImplementation((_: string) => true);
     (fs.readFileSync as any).mockImplementation((path: string) => {
-      if (path === "metadata.json") return JSON.stringify(metadata);
-      if (path === "in_1.txt") return "input";
-      if (path === "out_1.txt") return "output";
+      if (path === join(process.cwd(), "metadata.json")) return JSON.stringify(metadata);
+      if (path === join(process.cwd(), "in_1.txt")) return "input";
+      if (path === join(process.cwd(), "out_1.txt")) return "output";
       return "";
     });
     (fs.readdirSync as any).mockReturnValue(["main.cpp", "metadata.json", "in_1.txt", "out_1.txt"]);
@@ -93,9 +94,9 @@ describe("TestManager with runCommand", () => {
 
     (fs.existsSync as any).mockImplementation((_: string) => true);
     (fs.readFileSync as any).mockImplementation((path: string) => {
-      if (path === "metadata.json") return JSON.stringify(metadata);
-      if (path === "in_1.txt") return "input";
-      if (path === "out_1.txt") return "output";
+      if (path === join(process.cwd(), "metadata.json")) return JSON.stringify(metadata);
+      if (path === join(process.cwd(), "in_1.txt")) return "input";
+      if (path === join(process.cwd(), "out_1.txt")) return "output";
       return "";
     });
     (fs.readdirSync as any).mockReturnValue(["main.py", "metadata.json", "in_1.txt", "out_1.txt"]);

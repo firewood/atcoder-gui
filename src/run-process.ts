@@ -37,9 +37,10 @@ function killTree(child: ChildProcess): void {
  * stderr is passed through to the terminal.
  * When `timeoutMs` elapses, the command and all its descendants are killed.
  */
-export function runWithTimeout(command: string, input: string, timeoutMs?: number): Promise<RunResult> {
+export function runWithTimeout(command: string, input: string, timeoutMs?: number, cwd?: string): Promise<RunResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, {
+      cwd,
       shell: true,
       stdio: ["pipe", "pipe", "inherit"],
       // Own process group on POSIX, so the whole group can be killed at once.
