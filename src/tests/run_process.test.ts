@@ -31,16 +31,22 @@ describe.skipIf(process.platform === "win32")("runWithTimeout", () => {
   });
 
   it.each(["SIGTERM", "SIGHUP"] as const)("kills the detached program on %s", async (signal) => {
-    const runner = spawn(process.execPath, [
-      "--import",
-      "tsx",
-      "--input-type=module",
-      "-e",
-      `import { runWithTimeout } from "./src/run-process.ts";
-       await runWithTimeout("echo $$ >&2; exec sleep 10", "", 8000);`,
-    ]);
+    const runner = spawn(
+      process.execPath,
+      [
+        "--import",
+        "tsx",
+        "--input-type=module",
+        "-e",
+        `import { runWithTimeout } from "./src/run-process.ts";
+       const result = runWithTimeout("echo $$ >&2; exec sleep 10", "", 8000);
+       process.send("ready");
+       await result;`,
+      ],
+      { stdio: ["ignore", "ignore", "pipe", "ipc"] },
+    );
     const closed = once(runner, "close");
-    const [data] = await once(runner.stderr, "data");
+    const [[data]] = await Promise.all([once(runner.stderr!, "data"), once(runner, "message")]);
     const pid = Number(data.toString().trim());
     runner.kill(signal);
     expect(await closed).toEqual([null, signal]);
